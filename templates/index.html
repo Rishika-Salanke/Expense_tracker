@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container">
+        <h1>Track Your Expenses, Reach Your Goals</h1>
+        <p>Smart expense tracking with budget alerts, group sharing, and detailed reports. Take control of your finances today.</p>
+        
+        {% if not session.user_id %}
+        <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 2rem;">
+            <a href="{{ url_for('login') }}" class="btn" style="padding: 1rem 2rem; font-size: 1.1rem;">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </a>
+            <a href="{{ url_for('register') }}" class="btn btn-success" style="padding: 1rem 2rem; font-size: 1.1rem;">
+                <i class="fas fa-user-plus"></i> Register
+            </a>
+        </div>
+        {% else %}
+        <div style="margin-top: 2rem;">
+            <a href="{{ url_for('dashboard') }}" class="btn" style="padding: 1rem 2rem; font-size: 1.1rem;">
+                <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<div class="container">
+    <div class="features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin: 4rem 0;">
+        <div class="card">
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <i class="fas fa-chart-line" style="font-size: 3rem; color: #667eea;"></i>
+            </div>
+            <h3 style="text-align: center; margin-bottom: 1rem;">Track Expenses</h3>
+            <p style="text-align: center; color: #666;">Log daily expenses with categories and get insights into your spending patterns.</p>
+        </div>
+        
+        <div class="card">
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <i class="fas fa-bell" style="font-size: 3rem; color: #ff6b6b;"></i>
+            </div>
+            <h3 style="text-align: center; margin-bottom: 1rem;">Budget Alerts</h3>
+            <p style="text-align: center; color: #666;">Set monthly budgets and get alerts when you're close to exceeding them.</p>
+        </div>
+        
+        <div class="card">
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <i class="fas fa-users" style="font-size: 3rem; color: #4ecdc4;"></i>
+            </div>
+            <h3 style="text-align: center; margin-bottom: 1rem;">Group Sharing</h3>
+            <p style="text-align: center; color: #666;">Split expenses with friends and family, just like Splitwise.</p>
+        </div>
+        
+        <div class="card">
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <i class="fas fa-file-alt" style="font-size: 3rem; color: #45b7d1;"></i>
+            </div>
+            <h3 style="text-align: center; margin-bottom: 1rem;">Detailed Reports</h3>
+            <p style="text-align: center; color: #666;">Get comprehensive reports and visualize your spending habits.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

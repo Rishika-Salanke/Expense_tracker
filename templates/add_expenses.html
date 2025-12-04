@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 2rem auto;">
+    <div class="card-header">
+        <h3 class="card-title">Add New Expense</h3>
+        <a href="{{ url_for('dashboard') }}" class="btn" style="padding: 0.5rem 1rem;">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+    
+    <form method="POST" action="{{ url_for('add_expense') }}">
+        <div class="form-group">
+            <label for="amount">Amount ($)</label>
+            <input type="number" 
+                   id="amount" 
+                   name="amount" 
+                   class="form-control" 
+                   step="0.01" 
+                   min="0.01" 
+                   required
+                   placeholder="Enter amount">
+        </div>
+        
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category" class="form-control" required>
+                <option value="">Select Category</option>
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Bills">Bills</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Education">Education</option>
+                <option value="Other">Other</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="description">Description (Optional)</label>
+            <input type="text" 
+                   id="description" 
+                   name="description" 
+                   class="form-control" 
+                   placeholder="What was this expense for?">
+        </div>
+        
+        <div class="form-group">
+            <label for="date">Date</label>
+            <input type="date" 
+                   id="date" 
+                   name="date" 
+                   class="form-control" 
+                   value="{{ now.strftime('%Y-%m-%d') }}">
+        </div>
+        
+        {% if groups %}
+        <div class="form-group">
+            <label for="group_id">Add to Group (Optional)</label>
+            <select id="group_id" name="group_id" class="form-control">
+                <option value="">No Group</option>
+                {% for group in groups %}
+                <option value="{{ group._id }}">{{ group.name }}</option>
+                {% endfor %}
+            </select>
+            <small style="color: #666; display: block; margin-top: 0.5rem;">
+                <i class="fas fa-info-circle"></i> Selecting a group will split this expense among group members
+            </small>
+        </div>
+        {% endif %}
+        
+        <div class="form-group" style="margin-top: 2rem;">
+            <button type="submit" class="btn" style="width: 100%; padding: 1rem;">
+                <i class="fas fa-save"></i> Save Expense
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="max-width: 600px; margin: 2rem auto;">
+    <div class="card-header">
+        <h4 class="card-title">Quick Add Common Expenses</h4>
+    </div>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; padding: 1rem;">
+        <button type="button" class="btn" onclick="quickAdd(10, 'Food', 'Coffee')" style="flex: 1; min-width: 120px;">
+            $10 - Coffee
+        </button>
+        <button type="button" class="btn" onclick="quickAdd(25, 'Food', 'Lunch')" style="flex: 1; min-width: 120px;">
+            $25 - Lunch
+        </button>
+        <button type="button" class="btn" onclick="quickAdd(50, 'Transport', 'Fuel')" style="flex: 1; min-width: 120px;">
+            $50 - Fuel
+        </button>
+        <button type="button" class="btn" onclick="quickAdd(15, 'Entertainment', 'Movie')" style="flex: 1; min-width: 120px;">
+            $15 - Movie
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function quickAdd(amount, category, description) {
+        document.getElementById('amount').value = amount;
+        document.getElementById('category').value = category;
+        document.getElementById('description').value = description;
+        
+       
+        document.getElementById('amount').focus();
+        
+        showToast(`Quick add: ${category} - $${amount}`, 'success');
+    }
+    
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('date').value = today;
+    });
+</script>
+{% endblock %}

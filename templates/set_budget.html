@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Set Budget{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 2rem auto;">
+    <div class="card-header">
+        <h3 class="card-title">Set Monthly Budget</h3>
+        <a href="{{ url_for('dashboard') }}" class="btn" style="padding: 0.5rem 1rem;">
+            <i class="fas fa-arrow-left"></i> Back
+        </a>
+    </div>
+    
+    <form method="POST" action="{{ url_for('set_budget') }}">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" class="form-control" required>
+                    <option value="">Select Category</option>
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Education">Education</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="month">Month</label>
+                <input type="month" 
+                       id="month" 
+                       name="month" 
+                       class="form-control" 
+                       required>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="amount">Budget Amount ($)</label>
+            <input type="number" 
+                   id="amount" 
+                   name="amount" 
+                   class="form-control" 
+                   step="0.01" 
+                   min="0.01" 
+                   required
+                   placeholder="Enter budget amount">
+        </div>
+        
+        <div class="form-group">
+            <label for="alert_threshold">
+                Alert Threshold (%)
+                <span style="color: #666; font-weight: normal;">
+                    (Get notified when this percentage of budget is left)
+                </span>
+            </label>
+            <input type="range" 
+                   id="alert_threshold" 
+                   name="alert_threshold" 
+                   class="form-control" 
+                   min="1" 
+                   max="50" 
+                   value="10"
+                   oninput="updateThresholdValue(this.value)">
+            <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
+                <span>Alert when</span>
+                <span id="thresholdValue">10%</span>
+                <span>of budget is left</span>
+            </div>
+            <small style="color: #666; display: block; margin-top: 0.5rem;">
+                <i class="fas fa-info-circle"></i> You'll see an in-app notification when your spending reaches this threshold
+            </small>
+        </div>
+        
+        <div class="form-group" style="margin-top: 2rem;">
+            <button type="submit" class="btn" style="width: 100%; padding: 1rem;">
+                <i class="fas fa-save"></i> Save Budget
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 2rem auto;">
+    <div class="card-header">
+        <h4 class="card-title">Your Existing Budgets</h4>
+    </div>
+    
+    <div style="padding: 1rem;">
+        {% if user_budgets %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Month</th>
+                    <th>Budget</th>
+                    <th>Spent</th>
+                    <th>Status</th>
+                    <th>Alert At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for budget in user_budgets %}
+                <tr>
+                    <td>{{ budget.category }}</td>
+                    <td>{{ budget.month }}</td>
+                    <td>${{ "%.2f"|format(budget.amount) }}</td>
+                    <td>
+                        {% set spent = calculate_category_spending(session.user_id, budget.category, budget.month) %}
+                        ${{ "%.2f"|format(spent) }}
+                    </td>
+                    <td>
+                        {% set percentage = (spent / budget.amount * 100) if budget.amount > 0 else 0 %}
+                        {% if percentage > 100 %}
+                            <span style="color: #ff4757; font-weight: bold;">
+                                <i class="fas fa-exclamation-triangle"></i> Exceeded
+                            </span>
+                        {% elif percentage > 80 %}
+                            <span style="color: #ffa502; font-weight: bold;">
+                                <i class="fas fa-exclamation-circle"></i> High
+                            </span>
+                        {% else %}
+                            <span style="color: #2ed573; font-weight: bold;">
+                                <i class="fas fa-check-circle"></i> Good
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>{{ budget.alert_threshold }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #666;">
+            <i class="fas fa-chart-pie" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+            <p>No budgets set yet</p>
+            <p style="font-size: 0.9rem;">Set your first budget above</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 2rem auto;">
+    <div class="card-header">
+        <h4 class="card-title"><i class="fas fa-lightbulb"></i> Budgeting Tips</h4>
+    </div>
+    <div style="padding: 1rem;">
+        <ul style="list-style: none; padding: 0;">
+            <li style="margin-bottom: 0.5rem; padding-left: 1.5rem; position: relative;">
+                <i class="fas fa-check" style="color: #2ed573; position: absolute; left: 0;"></i>
+                Start with tracking your expenses for a month to understand your spending patterns
+            </li>
+            <li style="margin-bottom: 0.5rem; padding-left: 1.5rem; position: relative;">
+                <i class="fas fa-check" style="color: #2ed573; position: absolute; left: 0;"></i>
+                Set realistic budgets based on your income and financial goals
+            </li>
+            <li style="margin-bottom: 0.5rem; padding-left: 1.5rem; position: relative;">
+                <i class="fas fa-check" style="color: #2ed573; position: absolute; left: 0;"></i>
+                Use the alert threshold feature to get notified before you exceed your budget
+            </li>
+            <li style="margin-bottom: 0.5rem; padding-left: 1.5rem; position: relative;">
+                <i class="fas fa-check" style="color: #2ed573; position: absolute; left: 0;"></i>
+                Review and adjust your budgets monthly based on your actual spending
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateThresholdValue(value) {
+        document.getElementById('thresholdValue').textContent = value + '%';
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        document.getElementById('month').value = `${year}-${month}`;
+        
+       
+        updateThresholdValue(10);
+    });
+</script>
+{% endblock %}

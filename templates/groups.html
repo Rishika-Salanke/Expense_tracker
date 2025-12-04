@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Groups{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h2>Expense Groups</h2>
+    <button type="button" onclick="showCreateGroupModal()" class="btn">
+        <i class="fas fa-plus"></i> Create New Group
+    </button>
+</div>
+
+
+<div id="createGroupModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="card" style="max-width: 500px; margin: 2rem; max-height: 90vh; overflow-y: auto;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 class="card-title">Create New Group</h3>
+            <button type="button" onclick="hideCreateGroupModal()" style="background: none; border: none; font-size: 1.5rem; color: #666; cursor: pointer;">
+                &times;
+            </button>
+        </div>
+        
+        <form method="POST" action="{{ url_for('create_group') }}" style="padding: 1.5rem;">
+            <div class="form-group">
+                <label for="group_name">Group Name</label>
+                <input type="text" 
+                       id="group_name" 
+                       name="group_name" 
+                       class="form-control" 
+                       required
+                       placeholder="e.g., Roommates, Trip to NYC">
+            </div>
+            
+            <div class="form-group">
+                <label for="members">
+                    Add Members (comma separated usernames)
+                    <small style="color: #666; display: block; font-weight: normal;">
+                        Enter usernames of people you want to share expenses with
+                    </small>
+                </label>
+                <input type="text" 
+                       id="members" 
+                       name="members" 
+                       class="form-control" 
+                       placeholder="e.g., bob, charlie, diana">
+            </div>
+            
+            <div class="form-group" style="margin-top: 2rem;">
+                <button type="submit" class="btn" style="width: 100%; padding: 1rem;">
+                    <i class="fas fa-users"></i> Create Group
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+{% if groups %}
+<div class="groups-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+    {% for group in groups %}
+    <div class="group-card">
+        <div class="group-info">
+            <h3 style="margin-bottom: 0.5rem;">
+                <a href="{{ url_for('group_detail', group_id=group._id) }}" style="color: #333; text-decoration: none;">
+                    {{ group.name }}
+                </a>
+            </h3>
+            <div class="group-members">
+                <i class="fas fa-users" style="margin-right: 0.5rem;"></i>
+                {{ group.members|length }} members
+            </div>
+            <div style="font-size: 0.9rem; color: #666; margin-top: 0.5rem;">
+                Created: {{ group.created_at.strftime('%Y-%m-%d') }}
+            </div>
+        </div>
+        
+        <div style="text-align: right;">
+            <a href="{{ url_for('group_detail', group_id=group._id) }}" class="btn" style="padding: 0.5rem 1rem;">
+                <i class="fas fa-eye"></i> View
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align: center; padding: 3rem;">
+    <i class="fas fa-users" style="font-size: 4rem; color: #ddd; margin-bottom: 1rem;"></i>
+    <h3 style="margin-bottom: 1rem;">No Groups Yet</h3>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Create a group to start sharing expenses with friends, family, or roommates
+    </p>
+    <button type="button" onclick="showCreateGroupModal()" class="btn">
+        <i class="fas fa-plus"></i> Create Your First Group
+    </button>
+</div>
+{% endif %}
+
+
+<div class="card" style="margin-top: 3rem;">
+    <div class="card-header">
+        <h4 class="card-title"><i class="fas fa-question-circle"></i> How Groups Work</h4>
+    </div>
+    <div style="padding: 1.5rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem;">
+            <div>
+                <h5 style="margin-bottom: 1rem; color: #667eea;">
+                    <i class="fas fa-user-plus" style="margin-right: 0.5rem;"></i>
+                    Step 1: Create a Group
+                </h5>
+                <p style="color: #666;">
+                    Create a group and add members by their usernames. All members must be registered users.
+                </p>
+            </div>
+            
+            <div>
+                <h5 style="margin-bottom: 1rem; color: #667eea;">
+                    <i class="fas fa-receipt" style="margin-right: 0.5rem;"></i>
+                    Step 2: Add Group Expenses
+                </h5>
+                <p style="color: #666;">
+                    When adding an expense, select the group. The expense will be automatically split among all members.
+                </p>
+            </div>
+            
+            <div>
+                <h5 style="margin-bottom: 1rem; color: #667eea;">
+                    <i class="fas fa-balance-scale" style="margin-right: 0.5rem;"></i>
+                    Step 3: Track Balances
+                </h5>
+                <p style="color: #666;">
+                    The system automatically calculates who owes whom. View group details to see current balances.
+                </p>
+            </div>
+            
+            <div>
+                <h5 style="margin-bottom: 1rem; color: #667eea;">
+                    <i class="fas fa-check-circle" style="margin-right: 0.5rem;"></i>
+                    Step 4: Settle Up
+                </h5>
+                <p style="color: #666;">
+                    Use the balances to settle expenses. The system helps you keep track of all shared expenses.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function showCreateGroupModal() {
+        document.getElementById('createGroupModal').style.display = 'flex';
+    }
+    
+    function hideCreateGroupModal() {
+        document.getElementById('createGroupModal').style.display = 'none';
+    }
+   
+    document.getElementById('createGroupModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hideCreateGroupModal();
+        }
+    });
+    
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            hideCreateGroupModal();
+        }
+    });
+</script>
+{% endblock %}

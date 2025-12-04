@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .month-selector {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .quick-actions {
+        display: flex;
+        gap: 1rem;
+        margin: 2rem 0;
+        flex-wrap: wrap;
+    }
+    
+    .quick-action-btn {
+        flex: 1;
+        min-width: 200px;
+        text-align: center;
+        padding: 1.5rem;
+    }
+    
+    .budget-progress {
+        margin: 1rem 0;
+    }
+    
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="month-selector">
+    <h2>Dashboard - {{ current_month }}</h2>
+    <form method="get" action="{{ url_for('dashboard') }}" style="margin-left: auto;">
+        <input type="month" 
+               name="month" 
+               value="{{ current_month }}" 
+               class="form-control" 
+               style="width: auto;"
+               onchange="this.form.submit()">
+    </form>
+</div>
+
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Spent This Month</div>
+        <div class="stat-value">${{ "%.2f"|format(total_spent) }}</div>
+        <div style="color: #666; font-size: 0.9rem; margin-top: 0.5rem;">
+            {% if total_spent == 0 %}
+                No expenses yet
+            {% else %}
+                {{ category_totals|length }} categories
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-label">Top Spending Category</div>
+        <div class="stat-value">
+            {% if category_totals %}
+                {{ category_totals[0]._id }}
+            {% else %}
+                N/A
+            {% endif %}
+        </div>
+        <div style="color: #666; font-size: 0.9rem; margin-top: 0.5rem;">
+            {% if category_totals %}
+                ${{ "%.2f"|format(category_totals[0].total) }}
+            {% else %}
+                No data
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-label">Budget Status</div>
+        <div class="stat-value">
+            {% set budget_count = budgets|length %}
+            {% if budget_count > 0 %}
+                {{ budget_count }} active
+            {% else %}
+                No budgets
+            {% endif %}
+        </div>
+        <div style="color: #666; font-size: 0.9rem; margin-top: 0.5rem;">
+            {% if budgets %}
+                {% set exceeded = [] %}
+                {% for budget in budgets %}
+                    {% set spent = calculate_category_spending(session.user_id, budget.category, current_month) %}
+                    {% if spent > budget.amount %}
+                        {% set _ = exceeded.append(1) %}
+                    {% endif %}
+                {% endfor %}
+                {{ exceeded|length }} exceeded
+            {% else %}
+                Set budgets to track
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+<div class="quick-actions">
+    <a href="{{ url_for('add_expense') }}" class="btn quick-action-btn">
+        <i class="fas fa-plus-circle" style="font-size: 2rem; margin-bottom: 0.5rem;"></i><br>
+        Add Expense
+    </a>
+    
+    <a href="{{ url_for('set_budget') }}" class="btn btn-success quick-action-btn">
+        <i class="fas fa-chart-pie" style="font-size: 2rem; margin-bottom: 0.5rem;"></i><br>
+        Set Budget
+    </a>
+    
+    <a href="{{ url_for('reports') }}" class="btn quick-action-btn">
+        <i class="fas fa-chart-bar" style="font-size: 2rem; margin-bottom: 0.5rem;"></i><br>
+        View Reports
+    </a>
+    
+    <a href="{{ url_for('groups') }}" class="btn btn-success quick-action-btn">
+        <i class="fas fa-users" style="font-size: 2rem; margin-bottom: 0.5rem;"></i><br>
+        Manage Groups
+    </a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem;">
+    
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Recent Expenses</h3>
+            <a href="{{ url_for('add_expense') }}" class="btn" style="padding: 0.5rem 1rem;">
+                <i class="fas fa-plus"></i> Add
+            </a>
+        </div>
+        
+        {% if recent_expenses %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in recent_expenses %}
+                <tr>
+                    <td>{{ expense.date.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <span class="category-badge category-{{ expense.category.lower() }}">
+                            {{ expense.category }}
+                        </span>
+                    </td>
+                    <td>${{ "%.2f"|format(expense.amount) }}</td>
+                    <td>{{ expense.description or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #666;">
+            <i class="fas fa-receipt" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+            <p>No expenses logged yet</p>
+            <a href="{{ url_for('add_expense') }}" class="btn">Add Your First Expense</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Budget Overview</h3>
+            <a href="{{ url_for('set_budget') }}" class="btn" style="padding: 0.5rem 1rem;">
+                <i class="fas fa-cog"></i> Manage
+            </a>
+        </div>
+        
+        {% if budgets %}
+        <div class="budget-list">
+            {% for budget in budgets %}
+            <div class="budget-progress">
+                <div class="progress-info">
+                    <span>{{ budget.category }}</span>
+                    <span>
+                        {% set spent = calculate_category_spending(session.user_id, budget.category, current_month) %}
+                        ${{ "%.2f"|format(spent) }} / ${{ "%.2f"|format(budget.amount) }}
+                    </span>
+                </div>
+                <div class="progress-bar">
+                    {% set percentage = (spent / budget.amount * 100) if budget.amount > 0 else 0 %}
+                    {% if percentage > 100 %}
+                        {% set display_percentage = 100 %}
+                    {% else %}
+                        {% set display_percentage = percentage %}
+                    {% endif %}
+                    <div class="progress" style="width: {{ display_percentage }}%; 
+                        {% if percentage > 100 %}background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);{% endif %}">
+                    </div>
+                </div>
+                <div style="text-align: right; font-size: 0.85rem; color: #666; margin-top: 0.25rem;">
+                    {% if percentage > 100 %}
+                        Exceeded by {{ "%.1f"|format(percentage - 100) }}%
+                    {% else %}
+                        {{ "%.1f"|format(percentage) }}% used
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #666;">
+            <i class="fas fa-chart-pie" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+            <p>No budgets set yet</p>
+            <a href="{{ url_for('set_budget') }}" class="btn">Set Your First Budget</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3 class="card-title">Spending by Category</h3>
+    </div>
+    <div style="padding: 1rem;">
+        {% if category_totals %}
+        <div style="height: 300px; position: relative;">
+            <canvas id="categoryChart"></canvas>
+        </div>
+        <div id="chartData" 
+             data-categories='{{ category_totals|map(attribute="_id")|list|tojson }}'
+             data-amounts='{{ category_totals|map(attribute="total")|list|tojson }}'>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #666;">
+            <i class="fas fa-chart-pie" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+            <p>No spending data available</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  
+    document.addEventListener('DOMContentLoaded', function() {
+        const chartData = document.getElementById('chartData');
+        if (chartData) {
+            const categories = JSON.parse(chartData.dataset.categories);
+            const amounts = JSON.parse(chartData.dataset.amounts);
+            
+            if (categories.length > 0) {
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: categories,
+                        datasets: [{
+                            data: amounts,
+                            backgroundColor: [
+                                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                                '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    });
+</script>
+{% endblock %}

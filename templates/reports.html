@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-filters {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        height: 400px;
+    }
+    
+    .stat-card {
+        text-align: center;
+        padding: 1rem;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .comparison-table {
+        margin-top: 2rem;
+    }
+    
+    .budget-status {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .status-good { background-color: #2ed573; color: white; }
+    .status-warning { background-color: #ffa502; color: white; }
+    .status-exceeded { background-color: #ff4757; color: white; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-filters">
+    <h3 style="margin-bottom: 1rem;">Monthly Report - {{ current_month }}</h3>
+    
+    <form method="get" action="{{ url_for('reports') }}" class="filter-grid">
+        <div class="form-group">
+            <label for="month">Select Month</label>
+            <input type="month" 
+                   id="month" 
+                   name="month" 
+                   class="form-control" 
+                   value="{{ current_month }}"
+                   onchange="this.form.submit()">
+        </div>
+        
+        <div class="form-group">
+            <button type="button" onclick="exportReport()" class="btn" style="width: 100%;">
+                <i class="fas fa-download"></i> Export Report
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div style="font-size: 0.9rem; opacity: 0.9;">Total Spent</div>
+        <div style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0;">
+            ${{ "%.2f"|format(total_spent) }}
+        </div>
+        <div style="font-size: 0.9rem; opacity: 0.9;">
+            {{ category_totals|length }} categories
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div style="font-size: 0.9rem; opacity: 0.9;">Average Daily</div>
+        <div style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0;">
+            ${% if total_spent > 0 %}{{ "%.2f"|format(total_spent / 30) }}{% else %}0.00{% endif %}
+        </div>
+        <div style="font-size: 0.9rem; opacity: 0.9;">per day</div>
+    </div>
+    
+    <div class="stat-card">
+        <div style="font-size: 0.9rem; opacity: 0.9;">Top Category</div>
+        <div style="font-size: 2rem; font-weight: bold; margin: 0.5rem 0;">
+            {% if category_totals %}
+                {{ category_totals[0]._id }}
+            {% else %}
+                N/A
+            {% endif %}
+        </div>
+        <div style="font-size: 0.9rem; opacity: 0.9;">
+            {% if category_totals %}
+                ${{ "%.2f"|format(category_totals[0].total) }}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="chart-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h4>Category-wise Spending</h4>
+        <div>
+            <button type="button" onclick="toggleChartType()" class="btn" style="padding: 0.5rem 1rem;">
+                <i class="fas fa-exchange-alt"></i> Switch View
+            </button>
+        </div>
+    </div>
+    <canvas id="spendingChart"></canvas>
+</div>
+
+
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title">Budget vs Actual Comparison</h4>
+    </div>
+    
+    <div class="comparison-table">
+        {% if category_totals or budgets %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Budget</th>
+                    <th>Actual</th>
+                    <th>Difference</th>
+                    <th>Status</th>
+                    <th>% Used</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for category_total in category_totals %}
+                <tr>
+                    <td>{{ category_total._id }}</td>
+                    <td>
+                        {% if category_total._id in budgets %}
+                            ${{ "%.2f"|format(budgets[category_total._id]) }}
+                        {% else %}
+                            <span style="color: #666;">No budget</span>
+                        {% endif %}
+                    </td>
+                    <td>${{ "%.2f"|format(category_total.total) }}</td>
+                    <td>
+                        {% if category_total._id in budgets %}
+                            {% set diff = category_total.total - budgets[category_total._id] %}
+                            {% if diff > 0 %}
+                                <span style="color: #ff4757;">+${{ "%.2f"|format(diff) }}</span>
+                            {% else %}
+                                <span style="color: #2ed573;">${{ "%.2f"|format(diff) }}</span>
+                            {% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if category_total._id in budgets %}
+                            {% set percentage = (category_total.total / budgets[category_total._id] * 100) %}
+                            {% if percentage > 100 %}
+                                <span class="budget-status status-exceeded">
+                                    <i class="fas fa-exclamation-triangle"></i> Exceeded
+                                </span>
+                            {% elif percentage > 80 %}
+                                <span class="budget-status status-warning">
+                                    <i class="fas fa-exclamation-circle"></i> Near Limit
+                                </span>
+                            {% else %}
+                                <span class="budget-status status-good">
+                                    <i class="fas fa-check-circle"></i> Good
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color: #666;">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if category_total._id in budgets %}
+                            {% set percentage = (category_total.total / budgets[category_total._id] * 100) %}
+                            {{ "%.1f"|format(percentage) }}%
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                
+            
+                {% for category, budget_amount in budgets.items() %}
+                    {% if category not in (category_totals|map(attribute="_id")|list) %}
+                    <tr>
+                        <td>{{ category }}</td>
+                        <td>${{ "%.2f"|format(budget_amount) }}</td>
+                        <td>$0.00</td>
+                        <td><span style="color: #2ed573;">-${{ "%.2f"|format(budget_amount) }}</span></td>
+                        <td>
+                            <span class="budget-status status-good">
+                                <i class="fas fa-check-circle"></i> Good
+                            </span>
+                        </td>
+                        <td>0.0%</td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align: center; padding: 3rem; color: #666;">
+            <i class="fas fa-chart-bar" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+            <p>No data available for {{ current_month }}</p>
+            <p style="font-size: 0.9rem; margin-top: 0.5rem;">
+                Start by adding expenses and setting budgets
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h4 class="card-title">Monthly Trends</h4>
+    </div>
+    <div style="padding: 1rem;">
+        <div style="height: 300px;">
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let chartType = 'bar';
+    let spendingChart;
+    
+    function initSpendingChart() {
+        const ctx = document.getElementById('spendingChart').getContext('2d');
+        
+        const categories = {{ category_totals|map(attribute="_id")|list|tojson }};
+        const amounts = {{ category_totals|map(attribute="total")|list|tojson }};
+        
+        const chartData = {
+            labels: categories,
+            datasets: [{
+                label: 'Amount Spent ($)',
+                data: amounts,
+                backgroundColor: [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                    '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                ],
+                borderColor: 'rgba(255, 255, 255, 0.8)',
+                borderWidth: 2
+            }]
+        };
+        
+        const options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: chartType === 'pie' || chartType === 'doughnut'
+                }
+            }
+        };
+        
+        if (spendingChart) {
+            spendingChart.destroy();
+        }
+        
+        spendingChart = new Chart(ctx, {
+            type: chartType,
+            data: chartData,
+            options: options
+        });
+    }
+    
+    function toggleChartType() {
+        const types = ['bar', 'pie', 'doughnut', 'line'];
+        const currentIndex = types.indexOf(chartType);
+        chartType = types[(currentIndex + 1) % types.length];
+        initSpendingChart();
+    }
+    
+    function initTrendChart() {
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        
+      
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+        const expenses = [1200, 1500, 1800, 1400, 1600, 1700];
+        const budgets = [1500, 1500, 1500, 1500, 1500, 1500];
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Actual Spending',
+                        data: expenses,
+                        borderColor: '#FF6384',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Budget',
+                        data: budgets,
+                        borderColor: '#36A2EB',
+                        borderDash: [5, 5],
+                        backgroundColor: 'transparent',
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '$' + value;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    function exportReport() {
+        const data = {
+            month: '{{ current_month }}',
+            totalSpent: {{ total_spent }},
+            categories: {{ category_totals|tojson }},
+            budgets: {{ budgets|tojson }}
+        };
+        
+        const csv = convertToCSV(data);
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `expense_report_{{ current_month }}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        showToast('Report exported successfully!', 'success');
+    }
+    
+    function convertToCSV(data) {
+        const headers = ['Category', 'Budget', 'Actual', 'Difference', 'Status', '% Used'];
+        const rows = [];
+        
+        {% for category_total in category_totals %}
+            {% if category_total._id in budgets %}
+                {% set budget = budgets[category_total._id] %}
+                {% set diff = category_total.total - budget %}
+                {% set percentage = (category_total.total / budget * 100) %}
+                rows.push([
+                    '{{ category_total._id }}',
+                    '${{ "%.2f"|format(budget) }}',
+                    '${{ "%.2f"|format(category_total.total) }}',
+                    '${{ "%.2f"|format(diff) }}',
+                    '{% if percentage > 100 %}Exceeded{% elif percentage > 80 %}Near Limit{% else %}Good{% endif %}',
+                    '{{ "%.1f"|format(percentage) }}%'
+                ]);
+            {% else %}
+                rows.push([
+                    '{{ category_total._id }}',
+                    'No budget',
+                    '${{ "%.2f"|format(category_total.total) }}',
+                    '-',
+                    '-',
+                    '-'
+                ]);
+            {% endif %}
+        {% endfor %}
+        
+        return [headers.join(',')].concat(rows.map(row => row.join(','))).join('\n');
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        initSpendingChart();
+        initTrendChart();
+    });
+</script>
+{% endblock %}

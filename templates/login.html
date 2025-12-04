@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}{{ action|title }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 4rem auto;">
+    <div class="card-header" style="text-align: center;">
+        <h3 class="card-title">
+            {% if action == 'login' %}
+                <i class="fas fa-sign-in-alt"></i> Login
+            {% else %}
+                <i class="fas fa-user-plus"></i> Register
+            {% endif %}
+        </h3>
+    </div>
+    
+    <form method="POST" action="{{ url_for(action) }}" style="padding: 2rem;">
+        {% if action == 'register' %}
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" 
+                   id="username" 
+                   name="username" 
+                   class="form-control" 
+                   required
+                   placeholder="Enter username">
+        </div>
+        
+        <div class="form-group">
+            <label for="email">Email (Optional)</label>
+            <input type="email" 
+                   id="email" 
+                   name="email" 
+                   class="form-control" 
+                   placeholder="Enter email (optional)">
+        </div>
+        {% else %}
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" 
+                   id="username" 
+                   name="username" 
+                   class="form-control" 
+                   required
+                   placeholder="Enter username">
+        </div>
+        {% endif %}
+        
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" 
+                   id="password" 
+                   name="password" 
+                   class="form-control" 
+                   required
+                   placeholder="Enter password">
+            {% if action == 'register' %}
+            <small style="color: #666; display: block; margin-top: 0.25rem;">
+                Minimum 8 characters
+            </small>
+            {% endif %}
+        </div>
+        
+        {% if action == 'login' %}
+        <div class="form-group" style="text-align: right;">
+            <a href="#" style="color: #667eea; text-decoration: none; font-size: 0.9rem;">
+                Forgot password?
+            </a>
+        </div>
+        {% endif %}
+        
+        <div class="form-group" style="margin-top: 2rem;">
+            <button type="submit" class="btn" style="width: 100%; padding: 1rem;">
+                {% if action == 'login' %}
+                    <i class="fas fa-sign-in-alt"></i> Login
+                {% else %}
+                    <i class="fas fa-user-plus"></i> Register
+                {% endif %}
+            </button>
+        </div>
+        
+        <div style="text-align: center; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e1e5eb;">
+            {% if action == 'login' %}
+                <p style="color: #666;">Don't have an account?</p>
+                <a href="{{ url_for('register') }}" class="btn" style="width: 100%; margin-top: 0.5rem;">
+                    Create New Account
+                </a>
+            {% else %}
+                <p style="color: #666;">Already have an account?</p>
+                <a href="{{ url_for('login') }}" class="btn" style="width: 100%; margin-top: 0.5rem;">
+                    Login Here
+                </a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+
+<div class="card" style="max-width: 800px; margin: 2rem auto; text-align: center;">
+    <h4 style="margin-bottom: 1rem;">Why Join Expense Tracker?</h4>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-top: 1.5rem;">
+        <div>
+            <i class="fas fa-chart-line" style="font-size: 2rem; color: #667eea; margin-bottom: 0.5rem;"></i>
+            <h5>Track Spending</h5>
+            <p style="color: #666; font-size: 0.9rem;">Monitor expenses across categories</p>
+        </div>
+        
+        <div>
+            <i class="fas fa-bell" style="font-size: 2rem; color: #ff6b6b; margin-bottom: 0.5rem;"></i>
+            <h5>In-App Alerts</h5>
+            <p style="color: #666; font-size: 0.9rem;">Get notified before overspending</p>
+        </div>
+        
+        <div>
+            <i class="fas fa-users" style="font-size: 2rem; color: #4ecdc4; margin-bottom: 0.5rem;"></i>
+            <h5>Group Sharing</h5>
+            <p style="color: #666; font-size: 0.9rem;">Split expenses with friends</p>
+        </div>
+        
+        <div>
+            <i class="fas fa-file-alt" style="font-size: 2rem; color: #45b7d1; margin-bottom: 0.5rem;"></i>
+            <h5>Detailed Reports</h5>
+            <p style="color: #666; font-size: 0.9rem;">Visual insights into spending</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

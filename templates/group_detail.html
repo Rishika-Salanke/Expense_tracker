@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>{{ group.name }}</h3>
+        <span class="badge">{{ group.members|length }} Members</span>
+    </div>
+    
+    <div style="margin: 2rem 0;">
+        <h4>Balances</h4>
+        <div class="groups-grid">
+            {% for member in members %}
+            <div class="stat-card">
+                <div>{{ member.username }}</div>
+                {% set balance = balances.get(member.id, 0) %}
+                <div class="{{ 'balance-positive' if balance > 0 else 'balance-negative' if balance < 0 else 'balance-zero' }}" 
+                     style="font-size: 1.5rem; font-weight: bold;">
+                    {% if balance > 0 %}
+                        Gets ${{ "%.2f"|format(balance) }}
+                    {% elif balance < 0 %}
+                        Owes ${{ "%.2f"|format(balance|abs) }}
+                    {% else %}
+                        Settled
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <h4>Group Expenses</h4>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Paid By</th>
+                <th>Amount</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for expense in expenses %}
+            <tr>
+                <td>{{ expense.date.strftime('%Y-%m-%d') }}</td>
+                <td>
+                   {{ expense.user_id }} 
+                </td>
+                <td>${{ "%.2f"|format(expense.amount) }}</td>
+                <td>{{ expense.description }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
